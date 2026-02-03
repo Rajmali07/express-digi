@@ -1,8 +1,11 @@
+import 'dotenv/config'
 import express from 'express'
+import logger from './logger.js'
+import morgan  from 'morgan'
 
 const app = express()
 
-const port = 3000
+const port = process.env.PORT ||3000
 
 // app.get("/", (req, res) => {
 //     res.send("Hello from Raj and Annu")
@@ -11,15 +14,33 @@ const port = 3000
 //     res.send("What ice tea would you preffer?")
 // })
 
-app.use(express.json())
+app.use(express.json()) //Now it able to accept json files.           
+
+const morganFormat = ':method :url :status :response-time ms';
+
+app.use(
+  morgan(morganFormat, {
+    stream: {
+      write: (message) => {
+        const logObject = {
+          method: message.split(" ")[0],
+          url: message.split(" ")[1],
+          status: message.split(" ")[2],
+          responseTime: message.split(" ")[3],
+        };
+        logger.info(JSON.stringify(logObject));
+      },
+    },
+  })
+);
 
 let teaData = []
 let nextId = 1
 
 //add a new tea
 app.post('/teas', (req, res) => {
-    console.log("POST");
-    
+    // console.log("POST");
+    // logger.info("A post request is made to add a new tea") for color
     const {name, price} = req.body
     const newTea = {id: nextId++, name, price}
     teaData.push(newTea)
@@ -67,5 +88,4 @@ app.delete('/teas/:id', (req, res) => {
 
 app.listen(port, () => {
     console.log(`Server is running at port: ${port}...`);
-    
 })
